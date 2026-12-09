@@ -277,42 +277,94 @@ install (
 ros2 launch autocar_description autocar_display.launch
 ```
 ### 2.4: autocar Differential Drive and Simulation in Gazebo
-1. Create "common_properties.xacro" file in urdf folder, add below for inertial simulation.
+1. Create a new "models" folder and "turtlebot3_burger" sub-folder.
+2. Create "model.sdf" file in turtlebot3_burger folder, add below for inertial simulation.
 ```
 <?xml version="1.0"?>
+<sdf version="1.8">
+  <model name="turtlebot3_burger">
 
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-    <xacro:macro name="box_inertia" params="m l w h xyz rpy">
-        <inertial>
-            <origin xyz="${xyz}" rpy="${rpy}" />
-            <mass value="${m}" />
-            <inertia ixx="${(m/12)*(h*h+l*l)}" ixy="0" ixz="0"
-                iyy="${(m/12)*(w*w+l*l)}" iyz="0"
-                izz="${(m/12)*(w*w+h*h)}" />
-        </inertial>
-    </xacro:macro>
+    <!-- Material Color and Definition -->
+    <material name="blue"><color rgba="0.0 0.0 0.8 1.0"/></material>
+    <material name="green"><color rgba="0.0 1.0 0.0 1.0"/></material>
+    <material name="red"><color rgba="0.8 0.0 0.0 1.0"/></material>
 
-    <xacro:macro name="sphere_inertia" params="m r xyz rpy">
-        <inertial>
-            <origin xyz="${xyz}" rpy="${rpy}" />
-            <mass value="${m}" />
-            <inertia ixx="${(2*m/5)*(r*r)}" ixy="0" ixz="0"
-                iyy="${(2*m/5)*(r*r)}" iyz="0"
-                izz="${(2*m/5)*(r*r)}" /> 
-        </inertial>
-    </xacro:macro>
+    <!-- Propoerty parameters -->
+    <xacro:property name="size_ratio" value="___TODO___" />
+    <xacro:property name="base_length" value="___TODO___" />
+    <xacro:property name="base_width" value="___TODO___" />
+    <xacro:property name="base_height" value="___TODO___" />
+    <xacro:property name="wheel_radius" value="___TODO___" />
+    <xacro:property name="wheel_length" value="___TODO___" />
 
-    <xacro:macro name="cylinder_inertia" params="m r h xyz rpy">
-        <inertial>
-            <origin xyz="${xyz}" rpy="${rpy}" />
-            <mass value="${m}" />
-            <inertia ixx="${(m/12)*(3*r*r+h*h)}" ixy="0" ixz="0"
-                iyy="${(m/12)*(3*r*r+h*h)}" iyz="0"
-                izz="${(m/1)*(r*r)}" /> 
-        </inertial>
-    </xacro:macro>
+    <link name="base_footprint_link" />
 
-</robot>
+    <link name="base_link">
+        <visual>
+            <geometry>
+                <box size="${base_length} ${base_width} ${base_height}" />
+            </geometry>
+            <origin xyz="0 0 ${base_height/2.0}" rpy="0 0 0" />
+            <material name="green" />
+        </visual>
+        <collision>
+            <geometry>
+                <box size="${base_length} ${base_width} ${base_height}" />
+            </geometry>
+            <origin xyz="0 0 ${base_height/2.0}" rpy="0 0 0" />
+        </collision>
+    </link>
+
+    <link name="right_wheel_link">
+        <visual>
+            <geometry>
+                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
+            </geometry>
+            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
+            <material name="blue" />
+        </visual>
+        <collision>
+            <geometry>
+                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
+            </geometry>
+            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />     
+        </collision>
+    </link>
+
+    <link name="left_wheel_link">
+        <visual>
+            <geometry>
+                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
+            </geometry>
+            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
+            <material name="blue" />
+        </visual>
+        <collision>
+            <geometry>
+                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
+            </geometry>
+            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />     
+        </collision>
+    </link>
+
+    <link name="caster_wheel_link">
+        <visual>
+            <geometry>
+                <sphere radius="${wheel_radius/2.0}" />
+            </geometry>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <material name="red" />
+        </visual>
+        <collision>
+            <geometry>
+                <sphere radius="${wheel_radius/2.0}" />
+            </geometry>
+            <origin xyz="0 0 0" rpy="0 0 0" />   
+        </collision>
+    </link>
+
+
+
 ```
 2. Add below lines to the respective links after "collision" tag. These help to simulate the moment of inertia in the real-world.
 ```
