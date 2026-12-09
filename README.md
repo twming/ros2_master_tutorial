@@ -280,103 +280,259 @@ ros2 launch autocar_description autocar_display.launch
 1. Create a new "models" folder and "turtlebot3_burger" sub-folder.
 2. Create "model.sdf" file in turtlebot3_burger folder, add below for inertial simulation.
 ```
-<?xml version="1.0"?>
+<?xml version="1.0" ?>
 <sdf version="1.8">
   <model name="turtlebot3_burger">
 
-    <!-- Material Color and Definition -->
-    <material name="blue"><color rgba="0.0 0.0 0.8 1.0"/></material>
-    <material name="green"><color rgba="0.0 1.0 0.0 1.0"/></material>
-    <material name="red"><color rgba="0.8 0.0 0.0 1.0"/></material>
+  <!-- ===== Base ===== -->
+  <link name="base_footprint_link"/>
 
-    <!-- Propoerty parameters -->
-    <xacro:property name="size_ratio" value="___TODO___" />
-    <xacro:property name="base_length" value="___TODO___" />
-    <xacro:property name="base_width" value="___TODO___" />
-    <xacro:property name="base_height" value="___TODO___" />
-    <xacro:property name="wheel_radius" value="___TODO___" />
-    <xacro:property name="wheel_length" value="___TODO___" />
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="0.18 0.12 0.06"/>
+      </geometry>
+      <pose>0 0 0 0 0 0.03</pose>
+      <material>
+        <ambient>0.3 0.3 0.3 1.0</ambient>
+        <diffuse>0.3 0.3 0.3 1.0</diffuse>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.18 0.12 0.06"/>
+      </geometry>
+      <pose>0 0 0 0 0 0.03</pose>
+    </collision>
+    <inertial>
+      <pose>0 0 0 0 0 0.03</pose>
+      <inertia>
+        <ixx>0.015</ixx>
+        <ixy>0</ixy>
+        <ixz>0</ixz>
+        <iyy>0.0195</iyy>
+        <iyz>0</iyz>
+        <izz>0.0075</izz>
+      </inertia>
+      <mass>5.0</mass>
+    </inertial>
+  </link>
 
-    <link name="base_footprint_link" />
+  <!-- ===== Wheels ===== -->
+  <link name="right_wheel_link">
+    <visual>
+      <geometry>
+        <cylinder length="0.015" radius="0.03"/>
+      </geometry>
+      <pose>-1.5707963267948966 0 0 0 0 0</pose>
+      <material>
+        <ambient>0.3 0.3 0.3 1.0</ambient>
+        <diffuse>0.3 0.3 0.3 1.0</diffuse>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder length="0.015" radius="0.03"/>
+      </geometry>
+      <pose>-1.5707963267948966 0 0 0 0 0</pose>
+    </collision>
+    <inertial>
+      <pose>-1.5707963267948966 0 0 0 0 0</pose>
+      <mass>1.0</mass>
+      <inertia>
+        <ixx>0.00024374999999999996</ixx>
+        <ixy>0</ixy>
+        <ixz>0</ixz>
+        <iyy>0.00024374999999999996</iyy>
+        <iyz>0</iyz>
+        <izz>0.0009</izz>
+      </inertia>
+    </inertial>
+  </link>
 
-    <link name="base_link">
-        <visual>
-            <geometry>
-                <box size="${base_length} ${base_width} ${base_height}" />
-            </geometry>
-            <origin xyz="0 0 ${base_height/2.0}" rpy="0 0 0" />
-            <material name="green" />
-        </visual>
-        <collision>
-            <geometry>
-                <box size="${base_length} ${base_width} ${base_height}" />
-            </geometry>
-            <origin xyz="0 0 ${base_height/2.0}" rpy="0 0 0" />
-        </collision>
-    </link>
+  <link name="left_wheel_link">
+    <visual>
+      <geometry>
+        <cylinder length="0.015" radius="0.03"/>
+      </geometry>
+      <pose>-1.5707963267948966 0 0 0 0 0</pose>
+      <material>
+        <ambient>0.3 0.3 0.3 1.0</ambient>
+        <diffuse>0.3 0.3 0.3 1.0</diffuse>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder length="0.015" radius="0.03"/>
+      </geometry>
+      <pose>-1.5707963267948966 0 0 0 0 0</pose>
+    </collision>
+    <inertial>
+      <pose>-1.5707963267948966 0 0 0 0 0</pose>
+      <mass value="1.0"/>
+      <inertia>
+        <ixx>0.00024374999999999996</ixx>
+        <ixy>0</ixy>
+        <ixz>0</ixz>
+        <iyy>0.00024374999999999996</iyy>
+        <iyz>0</iyz>
+        <izz>0.0009</izz>
+      </inertia>
 
-    <link name="right_wheel_link">
-        <visual>
-            <geometry>
-                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
-            </geometry>
-            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
-            <material name="blue" />
-        </visual>
-        <collision>
-            <geometry>
-                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
-            </geometry>
-            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />     
-        </collision>
-    </link>
+    </inertial>
+  </link>
 
-    <link name="left_wheel_link">
-        <visual>
-            <geometry>
-                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
-            </geometry>
-            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
-            <material name="blue" />
-        </visual>
-        <collision>
-            <geometry>
-                <cylinder radius="${wheel_radius}" length="${wheel_length}" />
-            </geometry>
-            <origin xyz="0 0 0" rpy="${-pi/2.0} 0 0" />     
-        </collision>
-    </link>
+  <link name="caster_wheel_link">
+    <visual>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+      <pose>0 0 0 0 0 0</pose>
+      <material>
+        <ambient>0.3 0.3 0.3 1.0</ambient>
+        <diffuse>0.3 0.3 0.3 1.0</diffuse>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+      <pose>0 0 0 0 0 0</pose>
+    </collision>
+    <inertial>
+      <pose>-1.5707963267948966 0 0 0 0 0</pose>
+      <mass value="0.5"/>
+      <inertia>
+        <ixx>4.5e-05</ixx>
+        <ixy>0</ixy>
+        <ixz>0</ixz>
+        <iyy>4.5e-05</iyy>
+        <iyz>0</iyz>
+        <izz>4.5e-05</izz>
+      </inertia>
 
-    <link name="caster_wheel_link">
-        <visual>
-            <geometry>
-                <sphere radius="${wheel_radius/2.0}" />
-            </geometry>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <material name="red" />
-        </visual>
-        <collision>
-            <geometry>
-                <sphere radius="${wheel_radius/2.0}" />
-            </geometry>
-            <origin xyz="0 0 0" rpy="0 0 0" />   
-        </collision>
-    </link>
+    </inertial>
+  </link>
+
+  <!-- ===== Base / wheel joints ===== -->
+  <joint name="base_footprint_base_joint" type="fixed">
+    <parent link="base_footprint_link"/>
+    <child link="base_link"/>
+    <pose>0 0 0 0 0 0.03</pose>
+  </joint>
+
+  <joint name="base_right_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+    <pose>0 0 0 -0.045 -0.0675 0</pose>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <joint name="base_left_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+    <pose>0 0 0 -0.045 0.0675 0</pose>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <joint name="base_caster_wheel_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_wheel_link"/>
+    <pose>0 0 0 0.06 0 -0.015</pose>
+  </joint>
+
+  <!-- ===== Sensors ===== -->
+  <link name="laser_link">
+    <visual>
+      <geometry>
+        <cylinder length="0.01" radius="0.02"/>
+      </geometry>
+      <pose>0 0 0 0 0 0.005</pose>
+      <material>
+        <ambient>0.3 0.3 0.3 1.0</ambient>
+        <diffuse>0.3 0.3 0.3 1.0</diffuse>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder length="0.01" radius="0.01"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <pose>0 0 0 0 0 0</pose>
+      <mass value="0.1"/>
+      <inertia>
+        <ixx>7.583333333333335e-05</ixx>
+        <ixy>0</ixy>
+        <ixz>0</ixz>
+        <iyy>7.583333333333335e-05</iyy>
+        <iyz>0</iyz>
+        <izz>0.00025000000000000006</izz>
+      </inertia>
+
+    </inertial>
+  </link>
+
+  <link name="imu_link">
+    <visual>
+      <geometry>
+        <box size="0.01 0.01 0.005"/>
+      </geometry>
+      <pose>0 0 0 0 0 0.015</pose>
+      <material>
+        <ambient>0.3 0.3 0.3 1.0</ambient>
+        <diffuse>0.3 0.3 0.3 1.0</diffuse>
+      </material>
+    </visual>
+  </link>
+
+  <joint name="base_laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <pose>0 0 0 0 0 0.06</pose>
+  </joint>
+
+  <joint name="base_imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <pose>0 0 0 0 0 -0.0025</pose>
+  </joint>
 
 
+  <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
 
+      <!-- wheels -->
+      <left_joint>base_left_wheel_joint</left_joint>
+      <right_joint>base_right_wheel_joint</right_joint>
+
+      <!-- kinematics -->
+      <wheel_separation>0.45</wheel_separation>
+      <wheel_radius>0.1</wheel_radius>
+
+      <!-- limits -->
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+
+      <topic>cmd_vel</topic>
+
+      <odom_topic>odom</odom_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_footprint_link</child_frame_id>
+      <odom_publisher_frequency>30</odom_publisher_frequency>
+
+      <tf_topic>/tf</tf_topic>
+
+  </plugin>
+
+  <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+      <joint_name>base_left_wheel_joint</joint_name>
+      <joint_name>base_right_wheel_joint</joint_name>
+  </plugin>
+
+
+  </model>
+</sdf>
 ```
-2. Add below lines to the respective links after "collision" tag. These help to simulate the moment of inertia in the real-world.
-```
-<xacro:box_inertia m="5.0" l="${base_length}" w="${base_width}" h="${base_height}" xyz="0 0 ${base_height/2.0}" rpy="0 0 0" />
-
-<xacro:cylinder_inertia m="1.0" r="${wheel_radius}" h="${wheel_length}" xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
-
-<xacro:cylinder_inertia m="1.0" r="${wheel_radius}" h="${wheel_length}" xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
-
-<xacro:sphere_inertia m="0.5" r="${wheel_radius/2.0}" xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
-```
-<img src="https://github.com/twming/ros2_master_tutorial/blob/main/img/collision_tag.png" alt="Inertia" width="600">
 
 3. Create "gazebo.xacro" file, add below for Gazebo differential drive simulation. This will simulate two-wheel differential drive.
 ```
