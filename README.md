@@ -278,7 +278,7 @@ ros2 launch autocar_description autocar_display.launch
 ```
 ### 2.4: autocar Differential Drive and Simulation in Gazebo
 1. Create a new "models" folder and "turtlebot3_burger" sub-folder.
-2. Create "model.sdf" file in turtlebot3_burger folder, add below for inertial simulation.
+2. Create "model.sdf" file in turtlebot3_burger folder, add below for inertial simulation and controller plugin.
 ```
 <?xml version="1.0" ?>
 <sdf version="1.8">
@@ -533,79 +533,189 @@ ros2 launch autocar_description autocar_display.launch
   </model>
 </sdf>
 ```
-
-3. Create "gazebo.xacro" file, add below for Gazebo differential drive simulation. This will simulate two-wheel differential drive.
+3. Create new "params" folder and "autocar_bridge.yaml" in the folder
 ```
-<?xml version="1.0"?>
 
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-    <gazebo reference="base_link">
-        <material>Gazebo/Green</material>
-    </gazebo>
+# https://github.com/gazebosim/ros_gz/tree/ros2/ros_gz_bridge
+# gz topic published by the simulator core
+- ros_topic_name: "clock"
+  gz_topic_name: "clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
 
-    <gazebo reference="right_wheel_link">
-        <material>Gazebo/Blue</material>
-    </gazebo>
+# gz topic published by JointState plugin
+- ros_topic_name: "joint_states"
+  gz_topic_name: "joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
 
-    <gazebo reference="left_wheel_link">
-        <material>Gazebo/Blue</material>
-    </gazebo>
+# gz topic published by DiffDrive plugin
+- ros_topic_name: "odom"
+  gz_topic_name: "odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
 
-    <gazebo reference="caster_wheel_link">
-        <material>Gazebo/Red</material>
-        <mu1 value="0.1" />
-        <mu2 value="0.1" />
-    </gazebo>
+# gz topic published by DiffDrive plugin
+- ros_topic_name: "tf"
+  gz_topic_name: "tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
 
-    <gazebo>
-        <plugin name="diff_drive_control" filename="libgazebo_ros_diff_drive.so">
+# gz topic subscribed to by DiffDrive plugin
+- ros_topic_name: "cmd_vel"
+  gz_topic_name: "cmd_vel"
+  ros_type_name: "geometry_msgs/msg/TwistStamped" # If you use Twist, you need to change the type to Twist
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
 
-            <!-- Update rate in Hz -->
-            <update_rate>50</update_rate>
+# gz topic published by IMU plugin
+- ros_topic_name: "imu"
+  gz_topic_name: "imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: GZ_TO_ROS
 
-            <!-- wheels -->
-            <left_joint>base_left_wheel_joint</left_joint>
-            <right_joint>base_right_wheel_joint</right_joint>
+# gz topic published by Sensors plugin
+- ros_topic_name: "scan"
+  gz_topic_name: "scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
 
-            <!-- kinematics -->
-            <wheel_separation>0.45</wheel_separation>
-            <wheel_diameter>0.2</wheel_diameter>
-
-            <!-- output -->
-            <publish_odom>true</publish_odom>
-            <publish_odom_tf>true</publish_odom_tf>
-            <publish_wheel_tf>true</publish_wheel_tf>
-
-            <odometry_topic>odom</odometry_topic>
-            <odometry_frame>odom</odometry_frame>
-            <robot_base_frame>base_footprint_link</robot_base_frame>
-
-        </plugin>
-    </gazebo>
-</robot>
 ```
-4. Before complete, we need to include both "common_properties.xacro" and "gazebo.xacro" in the "autocar.xacro" file.
+4. Add "gazebo_turtleworld.launch.py" in the launch folder
 ```
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="autocar">
-    <xacro:include filename="common_properties.xacro" />
-    <xacro:include filename="gazebo.xacro" />
-</robot>
+#!/usr/bin/env python3
+
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import AppendEnvironmentVariable
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from launch.substitutions import Command
+from launch_ros.parameter_descriptions import ParameterValue
+
+def generate_launch_description():
+    launch_file_dir = os.path.join(get_package_share_directory('autocar_description'), 'launch')
+    ros_gz_sim = get_package_share_directory('ros_gz_sim')
+
+    use_sim_time = LaunchConfiguration('use_sim_time', default='true')
+    x_pose = LaunchConfiguration('x_pose', default='-2.0')
+    y_pose = LaunchConfiguration('y_pose', default='-0.5')
+
+    set_env_vars_resources = AppendEnvironmentVariable(
+            'GZ_SIM_RESOURCE_PATH',
+            os.path.join(
+                get_package_share_directory('autocar_description'),
+                'models'))
+
+    world_path = os.path.join(
+        get_package_share_directory('turtlebot3_gazebo'),
+        'worlds',
+        'turtlebot3_world.world'
+    )
+
+    gzserver_cmd = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(ros_gz_sim, 'launch', 'gz_sim.launch.py')
+        ),
+        launch_arguments={'gz_args': ['-r -s -v2 ', world_path], 'on_exit_shutdown': 'true'}.items()
+    )
+
+    gzclient_cmd = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(ros_gz_sim, 'launch', 'gz_sim.launch.py')
+        ),
+        launch_arguments={'gz_args': '-g -v2 ', 'on_exit_shutdown': 'true'}.items()
+    )
+
+
+    robot_description = ParameterValue(Command([
+            "xacro ",
+            os.path.join(get_package_share_directory('autocar_description'),"urdf","autocar.xacro"),
+            " is_sim:=False"
+        ]), 
+        value_type=str
+    )
+    
+    robot_state_publisher_cmd = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        parameters=[{
+            'use_sim_time': True,
+            'robot_description': robot_description
+            }]
+    )
+
+    sdf_path = os.path.join(
+        get_package_share_directory('autocar_description'),
+        'models',
+        'autocar',
+        'model.sdf'
+    )
+
+    start_gazebo_ros_spawner_cmd = Node(
+        package='ros_gz_sim',
+        executable='create',
+        arguments=[
+            '-name', 'autocar',
+            '-file', sdf_path,
+            '-x', '-2.0',
+            '-y', '-0.5',
+            '-z', '0.01'
+        ],
+        output='screen',
+    )
+
+    bridge_params = os.path.join(
+        get_package_share_directory('autocar_description'),
+        'params',
+        'autocar_bridge.yaml'
+    )
+
+    start_gazebo_ros_bridge_cmd = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '--ros-args',
+            '-p',
+            f'config_file:={bridge_params}',
+        ],
+        output='screen',
+    )
+
+    ld = LaunchDescription()
+
+    # Add the commands to the launch description
+
+    ld.add_action(set_env_vars_resources)
+
+    ld.add_action(gzserver_cmd)
+    ld.add_action(gzclient_cmd)
+
+    ld.add_action(robot_state_publisher_cmd)
+    ld.add_action(start_gazebo_ros_spawner_cmd)
+
+    ld.add_action(start_gazebo_ros_bridge_cmd)
+  
+
+    return ld
+
 ```
 5. Colcon build the package and source the setup.bash
 6. Launch Gazebo Simulation
+```
+ros2 launch autocar_description gazebo_turtleworld.launch.py
+```
 
-Terminal 1:
-```
-ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share autocar_description`/urdf/autocar.xacro)"
-```
-Terminal 2:
-```
-ros2 launch gazebo_ros gazebo.launch.py
-```
-Terminal 3:
-```
-ros2 run gazebo_ros spawn_entity.py -topic robot_description -entity my_robot
-```
 <img src="https://github.com/twming/ros2_master_tutorial/blob/main/img/gazebo.png" alt="Gazebo" width="600">
 
 > [!TIP]
@@ -621,172 +731,6 @@ angular:
   y: 0.0
   z: 0.2"
 ```
-
-### 2.5: autocar Lidar and Imu Simulation in Gazebo
-1. Add laser_link and imu_link to "autocar.xacro" file.
-```
-    <link name="laser_link">
-        <visual>
-            <geometry>
-                <cylinder radius="0.02" length="0.01"/>
-            </geometry>
-            <origin xyz="0 0 0.005" rpy="0 0 0" />
-            <material name="red"/>
-        </visual>
-        <collision>
-            <geometry>
-                <cylinder radius="0.01" length="0.01"/>
-            </geometry>
-        </collision>
-        <xacro:cylinder_inertia m="0.1" r="0.05" h="0.04" xyz="0 0 0" rpy="0 0 0" />
-    </link>
-
-    <link name="imu_link">
-        <visual>
-            <geometry>
-                <box size="0.01 0.01 0.005"/>
-            </geometry>
-            <origin xyz="0 0 0.015" rpy="0 0 0" />
-            <material name="red"/>
-        </visual>        
-    </link>
-```
-2. Add base_laser_joint and imu_base_imu_joint to "autocar.xacro" file.
-```
-    <joint name="base_laser_joint" type="fixed">
-        <parent link="base_link"/>
-        <child link="laser_link"/>
-        <origin xyz="${-base_length/3.0} 0 ${base_height}" rpy="0 0 0"/>
-    </joint>
- 
-    <joint name="base_imu_joint" type="fixed">
-        <parent link="base_link"/>
-        <child link="imu_link"/>
-        <origin xyz="0 0 -0.0025" rpy="0 0 0" />
-    </joint>
-```
-3. Add color for laser and imu link in "gazebo.xacro".
-```
-    <gazebo reference="laser_link">
-        <material>Gazebo/Red</material>
-    </gazebo>
-    
-    <gazebo reference="imu_link">
-        <material>Gazebo/Red</material>
-    </gazebo>
-```
-4. Add ros plugin for laser and imu link in "gazebo.xacro"
-```
-    <gazebo reference="laser_link">
-        <sensor name="laser" type="ray">
-            <pose> 0 0 0 0 0 0 </pose>
-            <visualize>true</visualize>
-            <update_rate>10</update_rate>
-            <ray> 
-                <scan>
-                    <horizontal>
-                        <samples>360</samples>
-                        <min_angle>-3.14</min_angle>
-                        <max_angle>3.14</max_angle>
-                    </horizontal>
-                </scan>
-                <range>
-                    <min>0.3</min>
-                    <max>12</max>
-                </range>
-            </ray>
-            <plugin name="laser" filename="libgazebo_ros_ray_sensor.so">
-                <output_type>sensor_msgs/LaserScan</output_type>
-                <frame_name>laser_link</frame_name>
-            </plugin>
-        </sensor>
-    </gazebo>
-
-    <gazebo reference="imu_link">
-        <sensor name="imu_sensor" type="imu">
-            <always_on>true</always_on>
-            <update_rate>100</update_rate>
-            <visualize>true</visualize>
-            <imu>
-                <angular_velocity>
-                    <x>
-                        <noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev><bias_mean>0.0000075</bias_mean><bias_stddev>0.0000008</bias_stddev></noise>
-                    </x>
-                    <y>
-                        <noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev><bias_mean>0.0000075</bias_mean><bias_stddev>0.0000008</bias_stddev></noise>
-                    </y>
-                    <z>
-                        <noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev><bias_mean>0.0000075</bias_mean><bias_stddev>0.0000008</bias_stddev></noise>
-                    </z>
-                </angular_velocity>
-                <linear_acceleration>
-                    <x>
-                        <noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise>
-                    </x>
-                    <y>
-                        <noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise>
-                    </y>
-                    <z>
-                        <noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise>
-                    </z>
-                </linear_acceleration>
-            </imu>
-            <plugin name="imu" filename="libgazebo_ros_imu_sensor.so">
-                <initial_orientation_as_reference>false</initial_orientation_as_reference>
-            </plugin>
-        </sensor>
-    </gazebo>
-```
-5. Launch Gazebo Simulation with turtlebot3_world.world
-
-
-Terminal 1:
-```
-ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share autocar_description`/urdf/autocar.xacro)"
-```
-Terminal 2:
-```
-ros2 launch gazebo_ros gazebo.launch.py world:=/opt/ros/humble/share/turtlebot3_gazebo/worlds/turtlebot3_world.world
-```
-Terminal 3:
-```
-ros2 run gazebo_ros spawn_entity.py -topic robot_description -entity my_robot -x -2.0 -y -0.5
-```
-6. Move the robot
-```
-ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "linear:
-  x: 0.08
-  y: 0.0
-  z: 0.0
-angular:
-  x: 0.0
-  y: 0.0
-  z: 0.0"
-```
-### 2.6 Launch file for autocar in Gazebo
-> [!IMPORTANT]
-> - create a launch file "autocar_gazebo.launch"
-
-```
-<launch>
-    <let name="urdf_path" value="$(find-pkg-share autocar_description)/urdf/autocar.xacro" />
-
-    <node pkg="robot_state_publisher" exec="robot_state_publisher">
-        <param name="robot_description" value="$(command 'xacro $(var urdf_path)')" />
-    </node>
-
-    <include file="$(find-pkg-share gazebo_ros)/launch/gazebo.launch.py">
-        <arg name="world" value="$(find-pkg-share turtlebot3_gazebo)/worlds/turtlebot3_world.world" />
-    </include>
-    
-    <node pkg="gazebo_ros" exec="spawn_entity.py"
-        args=" -topic robot_description -entity my_robot -x -2.0 -y -0.5" />
-
-</launch>
-```
-> [!TIP]
-> You have learn how to teleop the turtlebot3, use the turtlebot3_teleop to move it.
-___
 
 
 # Exercise 3: Raspberry Pi Turtlebot3 Setup
